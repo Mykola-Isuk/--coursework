@@ -1,0 +1,184 @@
+@startuml
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam linetype spline
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 4
+skinparam roundcorner 6
+skinparam shadowing false
+
+skinparam ArrowFontSize 12
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #1A202C
+
+skinparam ClassFontSize 13
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontSize 12
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassBorderColor #64748B
+skinparam ClassHeaderBackgroundColor #E2E8F0
+
+' === ЯРУС 1: Тенант і Користувач ===
+class Tenant {
+- id: UUID
+- businessName: String
+- domainCategory: String
+- isActive: boolean
+  + registerService(service: Service): void
+  + addCustomField(field: CustomFieldDefinition): void
+  + getActiveColumnCount(): int
+}
+
+abstract class User {
+  # id: UUID
+  # tenantId: UUID
+  # fullName: String
+  # email: String
+  + authenticate(passwordHash: String): boolean
+  + updateProfile(fullName: String, email: String): void
+}
+
+' === ЯРУС 2: Ролі користувачів ===
+class Client {
+- phone: String
+- noShowCount: int
+- totalBookingsCount: int
+  + createBooking(serviceId: UUID, staffId: UUID, slotStart: DateTime): Booking
+  + cancelBooking(bookingId: UUID): boolean
+  + calculateNoShowRate(): double
+}
+
+class StaffMember {
+- specialization: String
+- workScheduleJson: String
+- isActive: boolean
+  + getAvailableSlots(date: Date): List<DateTime>
+  + markBookingCompleted(bookingId: UUID): void
+  + markBookingNoShow(bookingId: UUID): void
+}
+
+class TenantOwner {
+- taxId: String
+- subscriptionPlan: String
+- customColumnQuota: int
+  + defineCustomField(name: String, dataType: String, entityType: String): CustomFieldDefinition
+  + runCustomReport(reportId: UUID): String
+  + requestRevenueForecast(horizonDays: int): RevenueForecast
+}
+
+' === ЯРУС 3: Каталог, Бронювання, Оплата та Прогноз ===
+class Service {
+- id: UUID
+- title: String
+- durationMinutes: int
+- basePrice: double
+  + updatePrice(newPrice: double): void
+  + isAvailableForDuration(minutes: int): boolean
+}
+
+class Booking {
+- id: UUID
+- scheduledAt: DateTime
+- status: String
+- totalPrice: double
+- customAttributesJson: String
+  + confirmBooking(): void
+  + cancelBooking(): void
+  + reschedule(newSlot: DateTime): boolean
+  + getAuditSummary(): String
+  + validateTenantScope(tenantId: UUID): boolean
+}
+
+class Payment {
+- id: UUID
+- amount: double
+- provider: String
+- status: String
+  + processPayment(): boolean
+  + handleWebhook(payload: String): void
+  + refund(): boolean
+}
+
+class RevenueForecast {
+- id: UUID
+- horizonDays: int
+- confirmedRevenue: double
+- predictedNewRevenue: double
+- mapeScore: double
+  + calculateHybridForecast(noShowRate: double): double
+  + generateSyntheticHistory(days: int): List<Double>
+  + compareWithBaseline(baselineRevenue: double): double
+}
+
+' === ЯРУС 4: Кастомна модель даних, Звіти та Аудит ===
+interface Auditable {
+  + getAuditSummary(): String
+  + validateTenantScope(tenantId: UUID): boolean
+}
+
+class CustomReport {
+- id: UUID
+- reportName: String
+- filterConfigJson: String
+- groupByField: String
+  + buildDynamicQuery(tenantId: UUID): String
+  + execute(): String
+  + trackReferencedFields(): void
+}
+
+class CustomFieldDefinition {
+- id: UUID
+- fieldName: String
+- dataType: String
+- storageMode: String
+- physicalColumnName: String
+  + promoteToIndexedColumn(): boolean
+  + demoteToJsonb(): boolean
+  + getAuditSummary(): String
+  + validateTenantScope(tenantId: UUID): boolean
+}
+
+class FieldUsageMetric {
+- id: UUID
+- filterCount: int
+- sortCount: int
+- lastAccessedAt: DateTime
+  + recordQuery(isFilter: boolean, isSort: boolean): void
+  + calculateHeatScore(): double
+  + resetWindow(): void
+}
+
+' --- Узагальнення (Generalization) ---
+User <|-- Client
+User <|-- StaffMember
+User <|-- TenantOwner
+
+' --- Реалізація інтерфейсу (Realization) ---
+Booking ..|> Auditable
+CustomFieldDefinition ..|> Auditable
+
+' --- Композиція (Composition) ---
+Tenant "1" *-- "0..*     " CustomFieldDefinition : configures >
+CustomFieldDefinition "1" *-- "1" FieldUsageMetric : tracks >
+
+' --- Агрегація (Aggregation) ---
+Tenant "1" o-- "                                  0..*" Service : offers >
+Tenant "1   " o-- "0..*" CustomReport : stores >
+
+' --- Асоціації з множинністю (Association) ---
+Tenant "1" - "1..*" User : registers >
+Tenant "1" -- "0..*    " RevenueForecast : generates >
+Client "1  " -- "0..*" Booking : places >
+StaffMember "1   " -- "0..*" Booking : performs >
+Service "1" -- "0..*   " Booking : booked in >
+Booking "1" -- "0..1  " Payment : paid via >
+CustomReport "0..*" - "1..*" CustomFieldDefinition : queries >
+
+' --- Приховане вирівнювання для розведення блоків ---
+Client -[hidden]down- Service
+StaffMember -[hidden]down- Booking
+TenantOwner -[hidden]down- RevenueForecast
+Booking -[hidden]down- Auditable
+Service -[hidden]down- CustomReport
+@enduml

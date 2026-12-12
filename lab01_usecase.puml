@@ -1,0 +1,64 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Guest" as Guest
+actor "AuthenticatedUser" as AuthUser
+actor "Client" as Client
+actor "StaffMember" as Staff
+actor "TenantOwner" as Owner
+actor "PlatformAdmin" as Admin
+
+actor "PaymentGateway" as PaymentGW <<system>>
+actor "NotificationService" as NotifySvc <<system>>
+actor "BackgroundScheduler" as Scheduler <<system>>
+
+AuthUser --|> Guest
+Client --|> AuthUser
+Staff --|> AuthUser
+Owner --|> AuthUser
+
+rectangle "MultiTenantCRM" {
+  usecase "UC1: BrowseServicesAndSlots" as UC1
+  usecase "UC2: RegisterTenant" as UC2
+  usecase "UC3: CreateBooking" as UC3
+  usecase "UC4: ProcessPayment" as UC4
+  usecase "UC5: CancelOrRescheduleBooking" as UC5
+  usecase "UC6: SendNotification" as UC6
+  usecase "UC7: ManageSchedule" as UC7
+  usecase "UC8: ConfigureCustomFields" as UC8
+  usecase "UC9: BuildCustomReport" as UC9
+  usecase "UC10: EvaluateFieldUsageStats" as UC10
+  usecase "UC11: MigrateAttributeStorage" as UC11
+  usecase "UC12: ForecastRevenue" as UC12
+  usecase "UC13: GenerateSyntheticData" as UC13
+  usecase "UC14: ModerateTenants" as UC14
+
+  UC3 .> UC4 : <<include>>
+  UC3 .> UC6 : <<include>>
+  UC5 .> UC6 : <<include>>
+  UC9 .> UC10 : <<include>>
+  UC11 .> UC10 : <<extend>>
+  UC13 .> UC12 : <<extend>>
+}
+
+Guest --> UC1
+Guest --> UC2
+
+Client --> UC3
+Client --> UC5
+
+Staff --> UC5
+Staff --> UC7
+
+Owner --> UC7
+Owner --> UC8
+Owner --> UC9
+Owner --> UC12
+
+Admin --> UC14
+
+UC4 --> PaymentGW
+UC6 --> NotifySvc
+Scheduler --> UC10
+@enduml

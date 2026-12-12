@@ -1,0 +1,54 @@
+@startuml
+title Сценарій Б: скасування бронювання клієнтом
+skinparam sequenceMessageAlign center
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName "Segoe UI"
+skinparam SequenceFontSize 11
+
+actor "Client" as C
+participant "WebClient" as WC
+participant "ApiGateway" as GW
+participant "BookingService" as BS
+participant "Booking" as B
+participant "PaymentService" as PS
+
+C -> WC : натиснути «Скасувати запис»
+activate WC
+WC -> GW : DELETE /bookings/{id}
+activate GW
+GW -> BS : cancelBooking(bookingId, tenantId)
+activate BS
+BS -> B : getStatus()
+activate B
+B --> BS : status
+deactivate B
+
+alt status == PENDING або (status == CONFIRMED та до початку > 2 год)
+  BS -> B : cancel()
+  activate B
+  B --> BS : status = CANCELLED
+  deactivate B
+  opt status до скасування == CONFIRMED (оплачено)
+    BS -> PS : refundPayment(txId, amount)
+    activate PS
+    PS --> BS : refundConfirmed
+    deactivate PS
+  end
+  par
+    BS ->> GW : emitEvent("BOOKING_CANCELLED")
+  else
+    BS ->> WC : sendCancellationReceipt()
+  end
+  BS --> GW : 200 OK (cancelled)
+  GW --> WC : підтвердження скасування
+  WC --> C : показати «Бронювання скасовано»
+else status == IN_PROGRESS або (до початку <= 2 год)
+  BS --> GW : 409 Conflict (cancellationForbidden)
+  GW --> WC : помилка скасування
+  WC --> C : показати «Скасування неможливе»
+end
+deactivate BS
+deactivate GW
+deactivate WC
+@enduml

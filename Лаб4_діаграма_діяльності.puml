@@ -1,0 +1,62 @@
+@startuml
+skinparam linetype polyline
+skinparam nodesep 8
+skinparam ranksep 16
+skinparam padding 3
+skinparam roundcorner 8
+skinparam shadowing false
+
+skinparam defaultFontName "Segoe UI"
+skinparam ActivityFontSize 11
+skinparam ActivityBorderColor #475569
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #D97706
+skinparam SwimlaneBorderColor #94A3B8
+skinparam SwimlaneTitleBackgroundColor #EFF6FF
+skinparam SwimlaneTitleFontStyle bold
+skinparam SwimlaneTitleFontSize 11
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 10
+
+|Client|
+start
+:Заповнити форму\nз кастомними полями;
+:Надіслати запит\nна бронювання>
+
+|ApiGateway|
+:Прийняти та валідувати\nHTTP-запит<
+:Створити чорновий\nзапис бронювання;
+note right: Booking\n[PENDING]
+
+fork
+  |BookingAndPayment\nCore|
+  :Зарезервувати\nслот фахівця;
+  repeat
+    :Виставити рахунок\n(PaymentGatewayAPI);
+    :Отримати оплату\nвід клієнта;
+    :Перевірити статус\nтранзакції;
+  repeat while (Оплата\nуспішна?) is (ні) not (так)
+  :Оновити статус\nбронювання;
+  note right: Booking\n[CONFIRMED]
+fork again
+  |AdaptiveSchema\nEngine|
+  :Прочитати JSONB-\nсхему орендаря;
+  :Інкрементувати\nлічильник поля;
+  if (Частота >\nпорогу?) then (так)
+    :Мігрувати поле в\nіндексовану колонку;
+    note right: CustomFieldDefinition\n[INDEXED_COLUMN]
+  else (ні)
+    :Залишити поле\nв JSONB;
+  endif
+  :Зафіксувати\nконфігурацію схеми;
+end fork
+
+|ApiGateway|
+:Сформувати чек\nта сповіщення>
+
+|Client|
+:Отримати підтвердження\nбронювання;
+stop
+@enduml

@@ -1,0 +1,33 @@
+@startuml
+top to bottom direction
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 45
+skinparam roundcorner 6
+skinparam shadowing false
+
+node "ClientDevice (Browser / Mobile)" as ClientNode {
+  artifact "crm-frontend-spa.js" as SpaArtifact
+}
+node "WebServer (Nginx / Reverse Proxy)" as WebNode {
+  artifact "nginx.conf" as NginxConf
+  artifact "next-ssr-bundle.js" as NextArtifact
+}
+node "ApplicationServer (Docker Host)" as AppNode {
+  artifact "crm-core-api.jar" as CoreApiArtifact
+  artifact "adaptive-schema-worker.jar" as WorkerArtifact
+  artifact "forecast-ml-service.py" as ForecastArtifact
+}
+node "DatabaseServer (PostgreSQL 16)" as DbNode {
+  artifact "multitenant_crm_db (JSONB + Indexes)" as DbArtifact
+}
+node "ExternalCloudServices" as ExternalNode {
+  artifact "liqpay-stripe-gateway.api" as PayGwArtifact
+  artifact "sendgrid-twilio-notify.api" as NotifyGwArtifact
+}
+
+ClientNode --> WebNode : ㅤHTTPS (TLS 1.3)
+WebNode --> AppNode : ㅤHTTP/2 (REST / JSON)
+AppNode --> DbNode : TCP/IP 5432 (SQL / SSL)
+AppNode --> ExternalNode : HTTPS (Webhooks & REST)
+@enduml

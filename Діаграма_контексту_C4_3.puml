@@ -1,0 +1,41 @@
+@startuml
+!include <C4/C4_Component>
+
+title Діаграма компонентів (C4, рівень 3): Модулі серверного застосунку (Модульний моноліт)
+
+Container(web_app, "Вебзастосунок", "React / Next.js", "Клієнтський інтерфейс")
+ContainerDb(postgres_db, "База даних", "PostgreSQL 16", "Гібридне сховище (JSONB + колонки)")
+ContainerDb(redis_store, "Кеш та черга", "Redis 7", "Телеметрія та задачі міграції")
+System_Ext(payment_gw, "Платіжний шлюз", "LiqPay / WayForPay")
+System_Ext(notify_ext, "Сервіс сповіщень", "Email / SMS")
+
+Container_Boundary(api_boundary, "Серверний застосунок (Модульний моноліт)") {
+    Component(mod_booking, "Модуль «Бронювання та розклад»", "Module: Booking", "Керує послугами, слотами майстрів, статусами записів (підтверджено / неявка)")
+    Component(mod_payments, "Модуль «Платежі»", "Module: Payments", "Адаптери платіжних шлюзів, перевірка підписів webhook, повернення коштів")
+    Component(mod_adaptive, "Модуль «Адаптивне зберігання»", "Module: AdaptiveStorage", "Збирає статистику звернень до полів, керує метаданими схеми та маршрутизацією читання (JSONB/колонка)")
+    Component(mod_reports, "Модуль «Конструктор звітів»", "Module: ReportBuilder", "Генерує динамічні агрегаційні запити за користувацькими полями орендаря")
+    Component(mod_forecast, "Модуль «Прогнозування доходу»", "Module: RevenueForecasting", "Обчислює прогноз: підтверджені записи * (1 - частка неявок) + ML-прогноз часового ряду")
+    Component(mod_notify, "Модуль «Сповіщення»", "Module: Notifications", "Формує шаблони нагадувань про записи та квитанції")
+}
+
+Rel(web_app, mod_booking, "CRUD записів та розкладу", "REST / JSON")
+Rel(web_app, mod_payments, "Ініціація оплати", "REST / JSON")
+Rel(web_app, mod_reports, "Виконання кастомних звітів", "REST / JSON")
+Rel(web_app, mod_forecast, "Запит прогнозу виручки", "REST / JSON")
+
+Rel(mod_payments, mod_booking, "Підтверджує оплату бронювання", "Interface call")
+Rel(mod_payments, mod_notify, "Надсилає чек про оплату", "Internal event")
+Rel(mod_booking, mod_notify, "Надсилає нагадування про візит", "Internal event")
+
+Rel(mod_reports, mod_booking, "Отримує базові дані записів", "Interface call")
+Rel(mod_reports, mod_adaptive, "Передає статистику використаних полів та отримує мапінг колонок", "Interface call")
+Rel(mod_forecast, mod_booking, "Отримує підтверджені майбутні записи та історію неявок", "Interface call")
+
+Rel(mod_booking, postgres_db, "Зберігає бронювання та атрибути", "SQL")
+Rel(mod_adaptive, postgres_db, "Читає метадані схеми атрибутів", "SQL")
+Rel(mod_adaptive, redis_store, "Акумулює лічильники гарячих полів і ставить задачі міграції", "RESP")
+Rel(mod_payments, payment_gw, "Взаємодія з API оплат", "HTTPS")
+Rel(mod_notify, notify_ext, "Відправка Email / SMS", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

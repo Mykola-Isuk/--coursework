@@ -1,0 +1,53 @@
+@startuml
+title Сценарій А: призначення майстра (StaffMember) на бронювання
+skinparam sequenceMessageAlign center
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName "Segoe UI"
+skinparam SequenceFontSize 11
+
+participant "BookingService" as BS
+participant "ScheduleDispatcher" as SD
+participant "StaffMember" as SM
+participant "SlotOffer" as SO
+participant "NotificationServiceAPI" as NS
+participant "WebClient" as WC
+
+BS -> SD : assignStaffMember(booking)
+activate BS
+activate SD
+SD -> SD : filterActiveSpecialists(serviceId)
+
+loop поки майстра не призначено і є кандидати
+  create SO
+  SD -> SO : <<create>>(staffMember, booking)
+  SD -> SM : getAvailableSlots(date)
+  activate SM
+  SM --> SD : availableSlots
+  SD ->> SM : sendSlotOffer(offer)
+  alt слот вільний та майстер прийняв
+    SM -> SD : acceptOffer(offer)
+    SD --> SM : acknowledged
+  else зайнятий або відхилив
+    SM ->> SD : rejectOffer(offer)
+  end
+  deactivate SM
+  SD -> SO : <<destroy>>
+  destroy SO
+end
+
+alt майстра призначено
+  par
+    SD ->> NS : notifyStaffMember(booking)
+  else
+    SD ->> WC : pushAssignedSpecialist(staffMember)
+  end
+  ref over BS, SD : Підтвердити бронювання (Booking.confirmBooking())
+  SD --> BS : staffAssigned(staffMember)
+else вільних майстрів не залишилось
+  SD --> BS : noAvailableStaff()
+  BS ->> WC : notifyRescheduleRequired()
+end
+deactivate SD
+deactivate BS
+@enduml

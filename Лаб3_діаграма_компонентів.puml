@@ -1,0 +1,85 @@
+@startuml
+top to bottom direction
+skinparam linetype spline
+skinparam nodesep 35
+skinparam ranksep 60
+skinparam padding 6
+skinparam roundcorner 10
+skinparam shadowing false
+
+skinparam defaultFontName "Segoe UI"
+skinparam ComponentFontSize 13
+skinparam ComponentFontStyle bold
+skinparam ComponentBorderColor #475569
+skinparam PackageBorderColor #94A3B8
+skinparam PackageBackgroundColor #F8FAFC
+skinparam PackageFontStyle bold
+skinparam PackageFontColor #334155
+skinparam InterfaceBackgroundColor #FFFFFF
+skinparam InterfaceBorderColor #2563EB
+skinparam DatabaseBackgroundColor #EFF6FF
+skinparam DatabaseBorderColor #2563EB
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 11
+
+component "WebClient (Next.js / React)" as WebClient #EFF6FF
+component "ApiGateway" as Gateway #E2E8F0
+
+package "CRM Backend Core" {
+  interface "IBooking" as IBooking
+  interface "IPayment" as IPayment
+  interface "         IForecastEnginen " as IForecast
+  interface "IReportEngine" as IReport
+  interface "         ISchemaManager" as ISchema
+
+  component "BookingService" as BookingSvc #FFFFFF
+  component "PaymentService" as PaymentSvc #FFFFFF
+  component "RevenueForecastService" as ForecastSvc #F0FDF4
+  component "CustomReportBuilder" as ReportSvc #FEF3C7
+  component "AdaptiveSchemaEngine" as SchemaSvc #FEF3C7
+}
+
+component "NotificationServiceAPI" as ExtNotify <<external>> #F1F5F9
+component "PaymentGatewayAPI" as ExtPayment <<external>> #F1F5F9
+database "PostgreSQL (MultiTenantDB)" as DB
+
+WebClient ..> Gateway : HTTPS / REST
+
+Gateway --( IBooking
+IBooking - BookingSvc
+
+Gateway --( IPayment
+IPayment - PaymentSvc
+
+Gateway --( IForecast
+IForecast - ForecastSvc
+
+Gateway --( IReport
+IReport - ReportSvc
+
+Gateway --( ISchema
+ISchema - SchemaSvc
+
+ReportSvc --( ISchema : records usage >
+
+BookingSvc ..> ExtNotify : <<use>>
+PaymentSvc ..> ExtPayment : <<use>>
+
+BookingSvc --> DB
+PaymentSvc --> DB
+ForecastSvc --> DB
+ReportSvc --> DB
+SchemaSvc --> DB : DDL / JSONB
+
+BookingSvc -[hidden]right- PaymentSvc
+PaymentSvc -[hidden]right- IForecast
+IForecast -[hidden]right- ForecastSvc
+
+BookingSvc -[hidden]down- ReportSvc
+PaymentSvc -[hidden]down- SchemaSvc
+ReportSvc -[hidden]right- SchemaSvc
+
+ExtNotify -[hidden]right- ExtPayment
+ExtPayment -[hidden]right- DB
+@enduml

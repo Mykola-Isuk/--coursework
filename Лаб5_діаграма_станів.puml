@@ -1,0 +1,58 @@
+@startuml
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 28
+skinparam padding 4
+skinparam roundcorner 8
+skinparam shadowing false
+
+skinparam defaultFontName "Segoe UI"
+skinparam StateFontSize 11
+skinparam StateFontStyle bold
+skinparam StateBorderColor #475569
+skinparam StateBackgroundColor #FFFFFF
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 10
+
+[*] -right-> Pending
+
+state "Очікує оплати\n(PENDING)" as Pending #FEF3C7
+Pending : entry / заблокуватиСлотМайстра()
+Pending : exit / знятиТимчасовийБлок()
+
+Pending --> Active : confirmPayment(txId)\n[оплата підтверджена]
+Pending --> Cancelled : cancel()\n[таймаут > 15 хв]
+
+state "Активне бронювання" as Active #EFF6FF {
+  state "Підтверджено\n(CONFIRMED)" as Confirmed #FFFFFF
+  Confirmed : entry / надіслатиSMSПідтвердження()
+  Confirmed : updateCustomAttributes(json) : внутрішній перехід
+
+  state "Виконується послуга\n(IN_PROGRESS)" as InProgress #F0FDF4
+  InProgress : entry / зафіксуватиЧасПочатку()
+  InProgress : exit / розрахуватиФактичнуВартість()
+
+  state H <<history>>
+
+  [*] --> Confirmed
+  Confirmed -right-> InProgress : startService()
+}
+
+Active -right-> Rescheduling : reschedule(newTime)
+state "Перенесення часу\n(RESCHEDULING)" as Rescheduling #FEF3C7
+Rescheduling -left-> H : confirmNewSlot()
+
+InProgress --> Completed : completeService()
+Confirmed --> NoShow : markNoShow()\n[запізнення > 20 хв]
+Confirmed --> Cancelled : cancel()\n[до початку > 2 год]
+
+state "Завершено\n(COMPLETED)" as Completed #F0FDF4
+state "Неявка клієнта\n(NO_SHOW)" as NoShow #F1F5F9
+NoShow : entry / інкрементуватиNoShowCount()
+state "Скасовано\n(CANCELLED)" as Cancelled #F1F5F9
+
+Completed --> [*]
+NoShow --> [*]
+Cancelled --> [*]
+@enduml

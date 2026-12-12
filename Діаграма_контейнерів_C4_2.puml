@@ -1,0 +1,47 @@
+@startuml
+!include <C4/C4_Container>
+
+scale 2
+LAYOUT_WITH_LEGEND()
+
+skinparam nodesep 60
+skinparam ranksep 70
+skinparam wrapWidth 220
+skinparam maxMessageSize 180
+
+title Діаграма контейнерів (C4, рівень 2): Мультиорендна CRM-система (Модульний моноліт)
+
+Person(client, "Клієнт бізнесу", "Користувач віджета\nонлайн-запису")
+Person(owner, "Власник / Адміністратор", "Керівник СТО,\nбарбершопу або студії")
+Person(master, "Майстер", "Виконавець\nпослуг")
+
+System_Boundary(crm_boundary, "Мультиорендна CRM-система (1 VPS)") {
+    Container(web_app, "Вебзастосунок (Frontend)", "React / Next.js, TS", "Віджет онлайн-бронювання,\nкабінет майстра, конструктор\nзвітів та дашборд прогнозу")
+    
+    Container(api_monolith, "Серверний застосунок\n(Модульний моноліт)", "Node.js / NestJS API", "Логіка бронювання, платежів,\nконструктора звітів, трекінгу\nгарячих полів та прогнозу")
+    
+    Container(bg_worker, "Фоновий воркер", "Node.js / Python Worker", "Zero-downtime міграції полів\n(JSONB <-> колонка), індексація\nCONCURRENTLY, ML-навчання")
+    
+    ContainerDb(postgres_db, "Основна база даних", "PostgreSQL 16 (RLS + JSONB)", "Дані орендарів, бронювання,\nгібридні атрибути (JSONB +\nколонки) та статистика")
+    
+    ContainerDb(redis_store, "Кеш та брокер черг", "Redis 7", "Кешування вільних слотів,\nлічильники звернень до полів\nта черга фонових міграцій")
+}
+
+System_Ext(payment_gw, "Платіжний шлюз", "LiqPay / WayForPay / Stripe")
+System_Ext(notify_ext, "Сервіс сповіщень", "Email / SMS API")
+
+Rel(client, web_app, "Записується та\nоплачує послугу", "HTTPS")
+Rel(owner, web_app, "Конструює звіти,\nналаштовує поля", "HTTPS")
+Rel(master, web_app, "Переглядає розклад,\nфіксує візити", "HTTPS")
+
+Rel(web_app, api_monolith, "Викликає API бронювання,\nзвітів та аналітики", "HTTPS / JSON")
+Rel(api_monolith, postgres_db, "Читає/записує сутності,\nвиконує запити звітів", "SQL / TCP")
+Rel(api_monolith, redis_store, "Кешує слоти, пише телеметрію\nта ставить задачі міграції", "RESP / TCP")
+
+Rel(bg_worker, redis_store, "Зчитує задачі міграції\nта статистику полів", "RESP / TCP")
+Rel(bg_worker, postgres_db, "Виконує фонові DDL-міграції\n(ALTER TABLE, CONCURRENTLY)", "SQL / TCP")
+
+Rel(api_monolith, payment_gw, "Створює платіжні сесії,\nприймає webhook", "HTTPS / JSON")
+Rel(api_monolith, notify_ext, "Надсилає сповіщення\nклієнтам", "HTTPS / REST")
+
+@enduml

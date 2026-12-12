@@ -1,0 +1,64 @@
+@startuml
+top to bottom direction
+skinparam objectAttributeIconSize 0
+skinparam linetype spline
+skinparam nodesep 40
+skinparam ranksep 45
+skinparam padding 5
+skinparam roundcorner 8
+skinparam shadowing false
+
+skinparam defaultFontName "Segoe UI"
+skinparam ObjectFontSize 13
+skinparam ObjectFontStyle bold
+skinparam ObjectAttributeFontSize 12
+skinparam ObjectBorderColor #64748B
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 11
+
+object "stoAutoService : Tenant" as t1 #DBEAFE {
+  id = "11111111-1111-1111-1111-111111111111"
+  businessName = "СТО АвтоМайстер"
+  domainCategory = "AUTO_SERVICE"
+  isActive = true
+}
+
+object "clientPetrenko : Client" as c1 #F1F5F9 {
+  id = "33333333-3333-3333-3333-333333333333"
+  tenantId = "11111111-1111-1111-1111-111111111111"
+  fullName = "Петренко Олег"
+  email = "oleg.petrenko@gmail.com"
+  phone = "+380671234567"
+  noShowCount = 0
+  totalBookingsCount = 4
+}
+
+object "booking1042 : Booking" as b1 #DCFCE7 {
+  id = "66666666-6666-6666-6666-666666666666"
+  scheduledAt = "2026-11-26T10:00:00"
+  status = "CONFIRMED"
+  totalPrice = 850.0
+  customAttributesJson = "{\"carBrand\": \"Toyota\"}"
+}
+
+object "fieldCarBrand : CustomFieldDefinition" as f1 #FEF3C7 {
+  id = "88888888-8888-8888-8888-888888888888"
+  fieldName = "carBrand"
+  dataType = "STRING"
+  storageMode = "INDEXED_COLUMN"
+  physicalColumnName = "cf_t1_car_brand"
+}
+
+object "metricCarBrand : FieldUsageMetric" as m1 #FEF3C7 {
+  id = "99999999-9999-9999-9999-999999999999"
+  filterCount = 148
+  sortCount = 42
+  lastAccessedAt = "2026-11-25T15:30:00"
+}
+
+t1 -- c1 : registers
+t1 -- f1 : configures
+c1 -- b1 : places
+f1 -- m1 : tracks
+@enduml
