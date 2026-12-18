@@ -23,10 +23,11 @@ jobs:
         run: |
           test -f coursework_report.md
           test -f glossary.md
-          test -f lab01_usecase.puml
-          test -f VDM-SL-специфікація.vdmsl
-          test -f Z-специфікація.txt
+          test -f models/lab01_usecase.puml
+          test -f models/VDM-SL-специфікація.vdmsl
+          test -f models/Z-специфікація.txt
           ls -la
+          ls -la models
 
       - name: Install backend dependencies and run pytest
         run: |
