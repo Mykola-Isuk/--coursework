@@ -1,32 +1,9 @@
-<style>
-@page {
-  size: A4;
-  margin: 20mm 15mm 20mm 25mm;
-  @bottom-right {
-    content: counter(page);
-    font-family: "Times New Roman", serif;
-    font-size: 14pt;
-    vertical-align: top;
-    padding-top: 5mm;
-  }
-}
-
-@page :first {
-  @bottom-right {
-    content: none;
-  }
-}
-</style>
-</style>
-<div align="center">
-
 **МІНІСТЕРСТВО ОСВІТИ І НАУКИ УКРАЇНИ**
 
 **ДЕРЖАВНИЙ УНІВЕРСИТЕТ «ЖИТОМИРСЬКА ПОЛІТЕХНІКА»**
 
 Кафедра інженерії програмного забезпечення
 
-<br><br>
 
 **КУРСОВА РОБОТА**
 
@@ -37,11 +14,6 @@
 на тему:  
 **«Моделювання та аналіз мультиорендної CRM-системи для малого бізнесу з конфігурованою моделлю даних»**
 
-</div>
-
-<br><br>
-
-<div style="margin-left: auto; width: 55%; text-align: left;">
 
 **Виконав:**  
 студент IV курсу групи **ІПЗ-21-2**  
@@ -59,17 +31,9 @@
   - ______________ Толстой І. А.
   - ______________ Власенко О. В.
 
-</div>
 
-<br><br>
-
-<div align="center">
 
 **Житомир – 2026**
-
-</div>
-
-<div style="page-break-after: always;"></div>
 
 ---
 
@@ -881,9 +845,11 @@ operations
 ```alloy
 module multitenant_crm_verification
 
+open util/boolean
+
 sig Tenant {
   maxCols : one Int
-} { maxCols > 0 and maxCols <= 5 }
+} { maxCols > 0 and maxCols <= 3 }
 
 abstract sig BookingStatus {}
 one sig PendingPayment, Confirmed, Completed, Cancelled, NoShow extends BookingStatus {}
@@ -892,7 +858,7 @@ abstract sig StorageMode {}
 one sig JsonbMode, MigratingMode, IndexedMode extends StorageMode {}
 
 sig TimeSlot {
-  tenant : one Tenant,
+  tenant   : one Tenant,
   var isBooked : one Bool,
   var isLocked : one Bool
 }
@@ -908,12 +874,10 @@ sig CustomField {
   var mode : one StorageMode
 }
 
--- Факти структурної цілісності та мультиорендної ізоляції
 fact TenantIsolation {
   all b : Booking | b.tenant = b.slot.tenant
 }
 
--- Динамічна перевірка властивостей безпеки (Safety) та живучості (Liveness)
 assert NoDoubleBooking {
   always (
     all disj b1, b2 : Booking |
@@ -944,10 +908,10 @@ assert TerminalStateImmutability {
   )
 }
 
-check NoDoubleBooking for 6 but 12 steps
-check NoPermanentSlotDeadlock for 6 but 12 steps
-check QuotaNeverExceeded for 6 but 12 steps
-check TerminalStateImmutability for 6 but 12 steps
+check NoDoubleBooking for 2 but 0 CustomField, 1 steps
+check NoPermanentSlotDeadlock for 1 but 0 Booking, 0 CustomField, 2 steps
+check QuotaNeverExceeded for 2 but 0 Booking, 0 TimeSlot, 1 steps
+check TerminalStateImmutability for 1 but 0 CustomField, 2 steps
 ```
 
 У результаті ітеративного запуску команд `check` у середовищі Alloy Analyzer 6.2.0 на ранніх версіях моделі було знайдено контрприклади (*counterexamples*), що дало змогу **виявити та усунути 7 проєктних дефектів** до початку написання програмного коду (таблиця 3.1).
@@ -1418,7 +1382,7 @@ Rel(repo, db, "Виконує параметризований SQL", "asyncpg")
 **Структура каталогів і файлів репозиторію:**
 
 ```text
---coursework/                                      # Корінь репозиторію ([https://github.com/Mykola-Isuk/--coursework](https://github.com/Mykola-Isuk/--coursework))
+--coursework/                                      # Корінь репозиторію (https://github.com/Mykola-Isuk/--coursework)
 ├── .github/
 │   └── workflows/
 │       └── ci.yml                                 # Конвеєр GitHub Actions CI/CD (валідація записки та діаграм PlantUML)
@@ -1725,10 +1689,10 @@ check QuotaNeverExceeded for 5 but 10 steps
 
 ---
 
-## ДОДАТОК З
+## ДОДАТОК И
 ### Конфігураційні артефакти (`AGENTS.md`, схема БД, `Dockerfile`, `.github/workflows/ci.yml`)
 
-#### З.1. Правила проєктування та кодогенерації для ШІ-агента (`AGENTS.md`)
+#### И.1. Правила проєктування та кодогенерації для ШІ-агента (`AGENTS.md`)
 
 ```markdown
 # AGENTS.md — Архітектурні правила та обмеження проєкту Multi-Tenant CRM
@@ -1751,7 +1715,7 @@ check QuotaNeverExceeded for 5 but 10 steps
 - Фонові DDL-міграції (`CREATE INDEX CONCURRENTLY`) виконуються виключно у воркері `crm-worker` у режимі `autocommit=True`.
 ```
 
-#### З.2. Фрагмент схеми бази даних PostgreSQL 16 із політиками Row-Level Security (`db/init.sql`)
+#### И.2. Фрагмент схеми бази даних PostgreSQL 16 із політиками Row-Level Security (`db/init.sql`)
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
@@ -1809,7 +1773,7 @@ CREATE POLICY tenant_isolation_bookings ON bookings
     USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
 ```
 
-#### З.3. Конфігурація збирання `backend/Dockerfile` та конвеєр `.github/workflows/ci.yml`
+#### И.3. Конфігурація збирання `backend/Dockerfile` та конвеєр `.github/workflows/ci.yml`
 
 ```dockerfile
 FROM python:3.12-slim
@@ -1866,12 +1830,12 @@ build_pdf_job:
 
 ---
 
-## ДОДАТОК И
+## ДОДАТОК К
 ### Протокол використання систем штучного інтелекту
 
 Під час виконання курсової роботи системи штучного інтелекту (великі мовні моделі) використовувалися як допоміжний інженерний інструмент прискорення рутинних операцій під суворим верифікаційним контролем автора роботи. Усі результати генерації пройшли критичний аудит, формальну перевірку в Alloy Analyzer 6.2.0 та автоматизоване тестування `pytest` (таблиця И.1).
 
-**Таблиця И.1 – Журнал застосування систем штучного інтелекту та інженерної верифікації результатів**
+**Таблиця К.1 – Журнал застосування систем штучного інтелекту та інженерної верифікації результатів**
 
 | № і етап роботи | Інструмент ШІ | Сформульоване завдання (промпт-контекст) | Виявлені помилки / обмеження чернетки ШІ | Внесені авторські виправлення та верифікація |
 | :--- | :--- | :--- | :--- | :--- |
