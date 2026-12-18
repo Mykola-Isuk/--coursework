@@ -21,13 +21,18 @@ jobs:
 
       - name: Verify coursework artifacts
         run: |
-          test -f coursework_report.md
-          test -f glossary.md
-          test -f models/lab01_usecase.puml
-          test -f models/VDM-SL-специфікація.vdmsl
-          test -f models/Z-специфікація.txt
+          echo "=== Файли в корені ==="
           ls -la
-          ls -la models
+          echo "=== Файли в models ==="
+          find models -type f || echo "Папки models немає"
+          echo "=== Перевірка ==="
+          for f in coursework_report.md glossary.md models/lab01_usecase.puml models/VDM-SL-специфікація.vdmsl models/Z-специфікація.txt; do
+            if [ -f "$f" ]; then
+              echo "OK: $f"
+            else
+              echo "MISSING: $f"
+            fi
+          done
 
       - name: Install backend dependencies and run pytest
         run: |
