@@ -40,6 +40,7 @@ jobs:
             cd multitenant_crm_project/backend
             python -m pip install --upgrade pip
             pip install -r requirements.txt
+            pip install pytest httpx
             pytest -v
           else
             echo "Backend directory not pushed yet, skipping pytest."
